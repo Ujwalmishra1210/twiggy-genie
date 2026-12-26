@@ -1,0 +1,4 @@
+{"name":"twiggy-genie","private":true,"type":"module",
+"scripts":{"seed":"tsx --env-file=.env scripts/seed.ts"},
+"dependencies":{"pg":"^8"},
+"devDependencies":{"tsx":"^4","typescript":"^5","@types/pg":"^8","@types/node":"^22"}}
