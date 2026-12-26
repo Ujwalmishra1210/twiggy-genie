@@ -66,3 +66,31 @@ export const placeOrder = (u: User, confirmationId: string, confirmHighValue = f
   await c.query('delete from cart_items where user_id=$1', [u.id]);
   return { order_id: o.id as string, status: 'PLACED', total: cart.total };
 });
+
+export async function viewCart(u: User) {
+  const { rows } = await pool.query(
+    `select d.id, d.name, ci.qty, d.price from cart_items ci join dishes d on d.id=ci.dish_id
+     where ci.user_id=$1 order by d.id`, [u.id]);
+  return { items: rows, total: rows.reduce((s, i) => s + i.qty * i.price, 0) as number };
+}
+
+export async function removeFromCart(u: User, dishId: string) {
+  await pool.query('delete from cart_items where user_id=$1 and dish_id=$2', [u.id, dishId]);
+}
+
+export async function trackOrder(u: User, orderId: string) {
+  const { rows: [o] } = await pool.query(
+    `select *, extract(epoch from now()-placed_at)/60 as mins from orders where id=$1 and user_id=$2`, [orderId, u.id]);
+  if (!o) throw new GuardError('Order not found');
+  const m = Number(o.mins);
+  const status = o.cancelled ? 'CANCELLED' : m < 1 ? 'PLACED' : m < 3 ? 'ACCEPTED'
+    : m < o.eta_minutes / 2 ? 'PREPARING' : m < o.eta_minutes ? 'OUT_FOR_DELIVERY' : 'DELIVERED';
+  return { order_id: orderId, status, total: o.total as number, eta_minutes: o.eta_minutes as number };
+}
+
+export async function cancelOrder(u: User, orderId: string) {
+  const o = await trackOrder(u, orderId);
+  if (!['PLACED', 'ACCEPTED'].includes(o.status)) throw new GuardError(`Cannot cancel: ${o.status}`);
+  await pool.query('update orders set cancelled=true where id=$1 and user_id=$2', [orderId, u.id]);
+  return { ...o, status: 'CANCELLED' };
+}
