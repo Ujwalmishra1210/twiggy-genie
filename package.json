@@ -7,8 +7,9 @@
   "dev": "next dev",
   "build": "next build",
   "start": "next start",
-  "test": "tsx --test tests/*.test.ts",
-  "eval": "tsx --env-file=.env scripts/eval.ts"
+  "test": "tsx --test tests/guard.test.ts",
+  "eval": "tsx --env-file=.env scripts/eval.ts",
+  "test:db": "tsx --env-file=.env --test tests/orders.test.ts"
  },
  "dependencies": {
   "@modelcontextprotocol/sdk": "^1.32.3",

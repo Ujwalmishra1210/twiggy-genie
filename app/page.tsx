@@ -1,7 +1,9 @@
 'use client';
 import { useState } from 'react';
 
-const box = { padding: 8, margin: 4, font: 'inherit' };
+const ALLERGENS = ['peanut', 'tree_nut', 'dairy', 'gluten', 'soy', 'egg', 'shellfish'];
+const STEPS = ['PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED'];
+const TRY = ['Something spicy under ₹300', 'A light veg lunch', 'My usual'];
 
 export default function Home() {
   const [authed, setAuthed] = useState(false);
@@ -15,6 +17,7 @@ export default function Home() {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
+  const [order, setOrder] = useState('');
   const [link, setLink] = useState('');
   const [speak, setSpeak] = useState(false);
 
@@ -31,7 +34,7 @@ export default function Home() {
     const es = new EventSource(`/api/track?id=${id}`);
     es.onmessage = e => {
       const o = JSON.parse(e.data);
-      setStatus(`Order: ${o.status}`);
+      setOrder(o.status);
       if (['DELIVERED', 'CANCELLED'].includes(o.status)) es.close();
     };
   }
@@ -45,21 +48,21 @@ export default function Home() {
   }
   async function save() {
     const res = await fetch('/api/auth', { method: 'PUT', body: JSON.stringify({ ...f, budget: Number(f.budget),
-      allergens: f.allergens.split(',').map(s => s.trim().toLowerCase().replace(' ', '_')).filter(Boolean) }) });
+      allergens: f.allergens.split(',').filter(Boolean) }) });
     setStatus(res.ok ? 'Profile saved' : 'Could not save: fill every profile field');
   }
 
   async function auth(mode: string) {
     const res = await fetch('/api/auth', { method: 'POST', body: JSON.stringify({ ...f, mode, budget: Number(f.budget),
-      allergens: f.allergens.split(',').map(s => s.trim().toLowerCase().replace(' ', '_')).filter(Boolean) }) });
+      allergens: f.allergens.split(',').filter(Boolean) }) });
     const d = await res.json();
     if (!res.ok) return setError(d.error);
     setToken(d.token); setAuthed(true); setError('');
   }
 
-  async function send() {
-    if (!text.trim() || busy) return;
-    const next = [...history, { role: 'user', content: text }];
+  async function send(message = text) {
+    if (!message.trim() || busy) return;
+    const next = [...history, { role: 'user', content: message }];
     setHistory(next); setText(''); setBusy(true); setTrace([]);
     try {
       const res = await fetch('/api/chat', { method: 'POST', body: JSON.stringify({ history: next, pending }) });
@@ -84,54 +87,75 @@ export default function Home() {
   }
 
   const field = (k: keyof typeof f, label: string, type = 'text') => (
-    <input style={box} type={type} placeholder={label} value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })} />
+    <input type={type} placeholder={label} aria-label={label} value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })} />
   );
   const pick = (k: 'city' | 'diet', options: string[]) => (
-    <select style={box} value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })}>
+    <select aria-label={k} value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })}>
       {options.map(o => <option key={o}>{o}</option>)}
     </select>
   );
+  const chosen = f.allergens.split(',').filter(Boolean);
+  const profile = (
+    <>
+      {field('address', 'Address')}
+      {pick('city', ['Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Chennai', 'Pune'])}
+      {pick('diet', ['veg', 'jain', 'eggetarian', 'nonveg'])}
+      <fieldset><legend>Allergies</legend>
+        {ALLERGENS.map(a => <label key={a} style={{ marginRight: 10, whiteSpace: 'nowrap' }}>
+          <input type="checkbox" checked={chosen.includes(a)}
+            onChange={() => setF({ ...f, allergens: (chosen.includes(a) ? chosen.filter(x => x !== a) : [...chosen, a]).join(',') })} /> {a.replace('_', ' ')}
+        </label>)}
+      </fieldset>
+      {field('budget', 'Budget ₹', 'number')}
+    </>
+  );
 
   return (
-    <main style={{ fontFamily: 'system-ui', maxWidth: 900, margin: '0 auto', padding: 16 }}>
+    <main>
       <h1>Twiggy Genie</h1>
       {!authed ? (
-        <div style={{ display: 'flex', flexDirection: 'column', maxWidth: 360 }}>
+        <div className="card form">
           {field('email', 'Email', 'email')}{field('password', 'Password (8+)', 'password')}
-          <p>For sign up:</p>
-          {field('address', 'Address')}
-          {pick('city', ['Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Chennai', 'Pune'])}
-          {pick('diet', ['veg', 'jain', 'eggetarian', 'nonveg'])}
-          {field('allergens', 'Allergens, comma separated')}{field('budget', 'Budget ₹', 'number')}
-          <button style={box} onClick={() => auth('signup')}>Sign up</button>
-          <button style={box} onClick={() => auth('login')}>Log in</button>
+          <button className="primary" onClick={() => auth('login')}>Log in</button>
+          <details><summary>New here? Sign up</summary>
+            <div className="form" style={{ marginTop: 10 }}>{profile}<button className="primary" onClick={() => auth('signup')}>Create account</button></div>
+          </details>
           <p role="alert">{error}</p>
         </div>
       ) : (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
-          <section style={{ flex: '2 1 360px' }}>
-            {history.map((m, i) => <p key={i} style={{ whiteSpace: 'pre-wrap' }}><b>{m.role === 'user' ? 'You' : 'Genie'}:</b> {m.content}</p>)}
-            {trace.map((t, i) => <code key={i} style={{ display: 'block', opacity: 0.6, overflowWrap: 'anywhere' }}>{t}</code>)}
-            {busy && <p>Working…</p>}
-            <input style={{ ...box, width: '70%' }} value={text} placeholder="Something spicy under ₹300"
-              onChange={e => setText(e.target.value)} onKeyDown={e => e.key === 'Enter' && send()} />
-            <button style={box} onClick={send} disabled={busy}>Send</button>
-            <button style={box} onClick={listen}>🎤 Speak</button>
+        <div className="layout">
+          <section className="card chat">
+            <div className="log" aria-live="polite">
+              {!history.length && <div className="row">{TRY.map(t => <button key={t} onClick={() => send(t)}>{t}</button>)}</div>}
+              {history.map((m, i) => <div key={i} className={`msg ${m.role}`}>{m.content}</div>)}
+              {busy && <small>Working…</small>}
+              {trace.length > 0 && <details className="trace" open={busy}><summary>{trace.length} tool calls</summary>
+                {trace.map((t, i) => <code key={i} style={{ display: 'block' }}>{t}</code>)}</details>}
+              <div ref={el => el?.scrollIntoView({ block: 'nearest' })} />
+            </div>
+            <div className="row">
+              <input value={text} placeholder="What would you like to eat?" aria-label="Message"
+                onChange={e => setText(e.target.value)} onKeyDown={e => e.key === 'Enter' && send()} />
+              <button className="primary" onClick={() => send()} disabled={busy}>Send</button>
+              <button onClick={listen}>🎤 Speak</button>
+            </div>
           </section>
-          <aside style={{ flex: '1 1 220px' }}>
-            <h2>Cart</h2>
-            {cart.items.map(i => <p key={i.id}>{i.qty} × {i.name}: ₹{i.qty * i.price}</p>)}
-            <b>Total ₹{cart.total}</b>
-            <p aria-live="polite">{status}</p>
-            <button style={box} onClick={share}>Group order link</button>
-            <button style={box} onClick={refresh}>Refresh cart</button>
-            <p style={{ overflowWrap: 'anywhere' }}>{link}</p>
-            <details><summary>Edit profile</summary>
-              {field('address', 'Address')}{pick('city', ['Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Chennai', 'Pune'])}
-              {pick('diet', ['veg', 'jain', 'eggetarian', 'nonveg'])}{field('allergens', 'Allergens')}{field('budget', 'Budget ₹', 'number')}
-              <button style={box} onClick={save}>Save</button>
+          <aside className="side">
+            <div className="card">
+              <h3 style={{ marginTop: 0 }}>Cart</h3>
+              {cart.items.map(i => <p className="line" key={i.id}><span>{i.qty} × {i.name}</span><span>₹{i.qty * i.price}</span></p>)}
+              {!cart.items.length && <small>Empty</small>}
+              <p className="line"><b>Total</b><b>₹{cart.total}</b></p>
+              <div className="row"><button onClick={share}>Group order link</button><button onClick={refresh}>Refresh</button></div>
+              <small>{link}</small>
+            </div>
+            {order && <div className="card"><b>Order: {order.replaceAll('_', ' ')}</b>
+              <div className="steps">{STEPS.map((s, i) => <i key={s} className={i <= STEPS.indexOf(order) ? 'on' : ''} />)}</div></div>}
+            <details className="card"><summary>Edit profile</summary>
+              <div className="form" style={{ marginTop: 10 }}>{profile}<button onClick={save}>Save</button></div>
+              <small aria-live="polite">{status}</small>
             </details>
-            <details><summary>Your MCP token</summary><code style={{ overflowWrap: 'anywhere' }}>{token}</code></details>
+            <details className="card"><summary>Your MCP token</summary><code style={{ overflowWrap: 'anywhere' }}>{token}</code></details>
           </aside>
         </div>
       )}

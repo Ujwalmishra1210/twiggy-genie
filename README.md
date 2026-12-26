@@ -15,7 +15,18 @@ Logging in on the web issues a new token and ends the previous one.
 ## Tests and evals
 `npm test`, `npm run eval` (`EVAL_N` sets the count). Failures are saved in `eval-results.json`.
 <!--eval-->
-Not run yet.
+Run 2026-12-26T18:44:57.237Z, model gemini-3.5-flash-lite, 30 intents, single-turn intents plus multi-turn conversations.
+
+| Metric | Value |
+|---|---|
+| Task success | 24/30 |
+| Of which: no matching dish exists, so declining is correct | 4 |
+| Constraint violations | 0 |
+| Avg tool calls | 2.3 |
+| Avg latency | 10.1 s |
+| Avg tokens in / out | 2798 / 63 |
+| Avg cost per task | not priced |
+| Multi-turn conversations ordered correctly | 3/3 |
 <!--/eval-->
 
 ## Limits
