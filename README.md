@@ -1,6 +1,10 @@
 # Twiggy Genie
 Food ordering from any MCP assistant or the built-in chat. Next.js, Postgres (Neon), MCP TypeScript SDK, Gemini.
 
+Live: https://twiggy-genie-gamma-gold.vercel.app
+MCP endpoint: https://twiggy-genie-gamma-gold.vercel.app/mcp
+Evals ran with daytime restaurants temporarily set to open 24 hours.
+
 ## Run
 Create `.env` with `DATABASE_URL` and `GEMINI_API_KEY`, then `npm install && npm run seed && npm run dev`.
 
