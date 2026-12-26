@@ -57,6 +57,10 @@ export default function Home() {
       allergens: f.allergens.split(',').filter(Boolean) }) });
     const d = await res.json();
     if (!res.ok) return setError(d.error);
+    const me = await fetch('/api/auth');
+    if (!me.ok) return setError('Could not load your profile. Log in again.');
+    const p = await me.json();
+    setF(x => ({ ...x, address: p.address, city: p.city, diet: p.diet, allergens: p.allergens.join(','), budget: String(p.budget) }));
     setToken(d.token); setAuthed(true); setError('');
   }
 

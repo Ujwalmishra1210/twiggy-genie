@@ -27,6 +27,14 @@ export async function POST(req: Request) {
 
 const Profile = Signup.pick({ address: true, city: true, diet: true, allergens: true, budget: true });
 
+// The saved profile fills the edit form, so saving cannot erase allergies with defaults
+export async function GET(req: Request) {
+  const u = await userFromToken(cookieToken(req) ?? '');
+  if (!u) return Response.json({ error: 'Log in first' }, { status: 401 });
+  const { rows: [p] } = await pool.query('select address,city,diet,allergens,budget from users where id=$1', [u.id]);
+  return Response.json(p);
+}
+
 export async function PUT(req: Request) {
   const u = await userFromToken(cookieToken(req) ?? '');
   if (!u) return Response.json({ error: 'Log in first' }, { status: 401 });
