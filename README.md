@@ -2,7 +2,7 @@
 Food ordering from any MCP assistant or the built-in chat. Next.js, Postgres (Neon), MCP TypeScript SDK, Gemini.
 
 ## Run
-`cp .env.example .env`, fill it, then `npm install && npm run seed && npm run dev`.
+Create `.env` with `DATABASE_URL` and `GEMINI_API_KEY`, then `npm install && npm run seed && npm run dev`.
 
 ## MCP
 Endpoint `/mcp` (Streamable HTTP, bearer token). Test token:
