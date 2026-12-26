@@ -1,3 +1,6 @@
 node_modules
 .env
 .next
+eval-results.json
+*.tsbuildinfo
+next-env.d.ts

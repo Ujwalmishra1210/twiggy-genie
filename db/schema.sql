@@ -19,3 +19,5 @@ create table if not exists orders(
  id uuid primary key default gen_random_uuid(), user_id uuid references users,
  restaurant_id text references restaurants, items jsonb not null, total int not null,
  eta_minutes int not null, cancelled boolean default false, placed_at timestamptz default now());
+alter table users add column if not exists address text not null default '';
+create table if not exists group_links(code text primary key, user_id uuid references users, expires_at timestamptz not null);

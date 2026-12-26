@@ -17,7 +17,7 @@ export async function search(u: User, f: Filters) {
   for (const d of rows) {
     const minutes = eta(u, d, d.prep_minutes);
     if (!isOpen(d) || !allowed(u, d)
-      || (f.query && !d.name.toLowerCase().includes(f.query.toLowerCase()))
+      || (f.query && !`${d.name} ${d.rname} ${d.cuisine}`.toLowerCase().includes(f.query.toLowerCase()))
       || (f.cuisine && d.cuisine.toLowerCase() !== f.cuisine.toLowerCase())
       || (f.max_price && d.price > f.max_price) || (f.min_rating && d.rrating < f.min_rating)
       || (f.max_eta && minutes > f.max_eta) || (f.min_spice && d.spice_level < f.min_spice)) continue;

@@ -6,7 +6,9 @@
   "seed": "tsx --env-file=.env scripts/seed.ts",
   "dev": "next dev",
   "build": "next build",
-  "start": "next start"
+  "start": "next start",
+  "test": "tsx --test tests/*.test.ts",
+  "eval": "tsx --env-file=.env scripts/eval.ts"
  },
  "dependencies": {
   "@modelcontextprotocol/sdk": "^1.32.3",
