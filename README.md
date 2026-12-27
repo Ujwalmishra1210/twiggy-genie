@@ -92,7 +92,7 @@ Restaurants follow their real opening hours (IST), so late at night few or none 
 
 | Tool | Does |
 |---|---|
-| `search_restaurants` | Open restaurants and dishes that fit the profile |
+| `search_restaurants` | Open restaurants and dishes that fit the profile. Filters: cuisine, veg, price, rating, delivery time, spice |
 | `get_menu` | One restaurant's menu, filtered to the profile |
 | `add_to_cart` | Sets a dish quantity, 0 removes it |
 | `view_cart` | Items and total |
@@ -156,9 +156,11 @@ Run 2026-12-27T10:20:41.935Z, model gemini-3.5-flash-lite, 30 intents, single-tu
 | Avg tool calls | 2.4 |
 | Avg latency | 12.6 s |
 | Avg tokens in / out | 3921 / 53 |
-| Avg cost per task | not priced |
+| Avg cost per task | about $0.0013 (estimate) |
 | Multi-turn conversations ordered correctly | 3/3 |
 <!--/eval-->
+
+Cost is estimated from the average tokens at Gemini 3.5 Flash-Lite paid rates ($0.30 per million input, $2.50 per million output). The runs themselves used the free tier.
 
 How to read this: fixes were made using these sample intents, so unseen requests may do worse. For "refuse or offer an alternative" intents, the script accepts any reply without a violation, which is lenient.
 

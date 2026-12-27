@@ -27,7 +27,7 @@ export function build(u: User) {
 
   tool('search_restaurants', 'Search open restaurants and dishes that fit the user profile',
     { query: z.string().optional(), cuisine: z.string().optional(), max_price: z.number().optional(),
-      min_rating: z.number().optional(), max_eta: z.number().optional(), min_spice: z.number().optional() },
+      min_rating: z.number().optional(), max_eta: z.number().optional(), min_spice: z.number().optional(), veg_only: z.boolean().optional() },
     { restaurants: z.array(z.object({ id: z.string(), name: z.string(), cuisine: z.string(),
       rating: z.number(), dishes: z.array(Dish) })) },
     async a => ({ restaurants: await search(u, a) }));

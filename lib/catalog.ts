@@ -16,7 +16,7 @@ export function dishWords(query = '') {
 }
 
 export type Filters = { query?: string; cuisine?: string; max_price?: number; min_rating?: number;
-  max_eta?: number; min_spice?: number };
+  max_eta?: number; min_spice?: number; veg_only?: boolean };
 
 export async function search(u: User, f: Filters) {
   const { rows } = await pool.query(
@@ -31,6 +31,7 @@ export async function search(u: User, f: Filters) {
     if (!isOpen(d) || !allowed(u, d)
       || (q && !`${d.name} ${d.rname} ${d.cuisine}`.toLowerCase().includes(q))
       || (cuisine && d.cuisine !== cuisine)
+      || (f.veg_only && d.veg_type !== 'veg')
       || (f.max_price && d.price > f.max_price) || (f.min_rating && d.rrating < f.min_rating)
       || (f.max_eta && minutes > f.max_eta) || (f.min_spice && d.spice_level < f.min_spice)) continue;
     const r = out.get(d.rid) ?? { id: d.rid, name: d.rname, cuisine: d.cuisine, rating: d.rrating, dishes: [] };

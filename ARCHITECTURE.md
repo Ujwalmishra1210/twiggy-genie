@@ -81,6 +81,8 @@ stateDiagram-v2
   CANCELLED --> [*]
 ```
 
+The commerce backend is the service layer in `lib/orders` and `lib/catalog`, reached through the MCP tools and the app's API routes. There is no separate REST service.
+
 ## Data model
 
 ```mermaid
