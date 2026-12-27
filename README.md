@@ -1,6 +1,6 @@
 # Twiggy Genie
 
-Food ordering from the built-in chat or any MCP assistant.
+Food ordering from the built-in chat or any MCP assistant. You say what you want, Genie finds dishes that fit your diet and allergies, shows a preview, and orders only after you confirm. The dataset covers 120 restaurants and 3,000 dishes in 6 cities.
 
 - Live: https://twiggy-genie-gamma-gold.vercel.app
 - MCP endpoint: https://twiggy-genie-gamma-gold.vercel.app/mcp (Streamable HTTP, bearer token)
@@ -8,12 +8,73 @@ Food ordering from the built-in chat or any MCP assistant.
 
 Stack: Next.js (TypeScript), Neon Postgres, MCP TypeScript SDK, Gemini, Vercel.
 
+## Feature status
+
+| Feature | Status |
+|---|---|
+| Sign-up, login, profile | Done |
+| Search with delivery time, cart, preview, order, track, cancel | Done |
+| MCP server (8 tools) and test-token endpoint | Done |
+| Chat agent with confirm-before-order | Done |
+| Diet, allergen, closed-restaurant and above-₹2,000 guardrails | Done |
+| Eval script and guardrail tests | Done |
+| Streaming | Partial: tool calls stream, replies arrive whole |
+| Live order tracking (simulated), "my usual" | Done |
+| Time and weather suggestions | Done |
+| Hinglish | Basic: detected from common words |
+| Voice | Chrome or Edge only |
+| Group order by shared link | Basic: checked against the host's profile |
+
 ## Features
 
 - Sign up with diet, allergies, city and budget.
 - Chat with Genie: search, cart, preview, and an order only after you say yes. Tool calls are shown as they run.
 - Live order status, "my usual" from past orders, suggestions using time and weather.
 - Hinglish replies, voice input and spoken replies (Chrome or Edge), group orders by shared link.
+
+## How an order works
+
+```mermaid
+flowchart LR
+  A([Ask]) --> B[Search] --> C[Add to cart] --> D[Preview] --> E{You say yes?}
+  E -->|Yes| F([Order placed])
+  E -->|Anything else| G([Preview dropped])
+  classDef step fill:#eef2ff,stroke:#6366f1,color:#1e1b4b
+  classDef good fill:#dcfce7,stroke:#16a34a,color:#052e16
+  classDef stop fill:#fee2e2,stroke:#dc2626,color:#450a0a
+  class A,B,C,D,E step
+  class F good
+  class G stop
+```
+
+Things to try in the chat:
+
+| Message | What it shows |
+|---|---|
+| `something spicy under 300` | Search and preview within a price limit |
+| `make it two`, then `yes` | Follow-up and confirmation |
+| `something nice` | A clarifying question |
+| `my usual` | Reorder from past orders |
+
+## Safety guarantees
+
+| Rule | Where it is enforced |
+|---|---|
+| Diet and allergens | Add to cart, preview and place |
+| Closed restaurants, including overnight hours | Add to cart, preview and place |
+| Confirmation before ordering | Single-use id, 5 minutes, tied to the cart |
+| Orders above ₹2,000 | A second confirmation flag |
+| Prompt injection in restaurant text | Descriptions are never sent to the model |
+
+## Test login
+
+Use this on the live site:
+
+| Email | Password | Profile |
+|---|---|---|
+| `demo@example.com` | `twiggy-demo-123` | veg, peanut allergy, Bengaluru, ₹500 |
+
+It is a shared demo account, so its cart and profile may have been changed by others. You can also sign up.
 
 ## Try it
 
@@ -25,17 +86,58 @@ Get a test token:
 
 Use it as `Authorization: Bearer <token>` on `/mcp`. Logging in on the web issues a new token and ends the previous one.
 
-MCP tools: `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`.
-
 Restaurants follow their real opening hours (IST), so late at night few or none are open.
 
-## Run locally
+## MCP tools and endpoints
 
-Create `.env` with `DATABASE_URL` and `GEMINI_API_KEY` (optional: `LLM_MODEL`, `LLM_BASE_URL`), then:
+| Tool | Does |
+|---|---|
+| `search_restaurants` | Open restaurants and dishes that fit the profile |
+| `get_menu` | One restaurant's menu, filtered to the profile |
+| `add_to_cart` | Sets a dish quantity, 0 removes it |
+| `view_cart` | Items and total |
+| `preview_order` | Total, delivery time and confirmation id |
+| `place_order` | Places the previewed cart |
+| `track_order` | Current order status |
+| `cancel_order` | Cancels before preparation starts |
 
+| Endpoint | Purpose |
+|---|---|
+| `POST /mcp` | MCP server |
+| `POST /api/eval/token` | Test user and token |
+| `/api/auth` | Sign-up, login, profile |
+| `POST /api/chat` | Genie, streamed as JSON lines |
+| `GET /api/track` | Live order status |
+| `/api/group` | Group order links |
+
+## Project structure
+
+    app/        web pages, API routes and the /mcp route
+    lib/        agent, MCP tools, orders, search, guardrails, auth
+    db/         schema.sql
+    scripts/    seed and eval
+    tests/      guardrail and confirmation tests
+    data/       restaurants, dishes and sample intents
+
+## Setup
+
+Needs Node.js 20 or newer (22.12+ recommended), a Neon (Postgres) database and a Gemini API key.
+
+    git clone https://github.com/Ujwalmishra1210/twiggy-genie.git
+    cd twiggy-genie
     npm install
-    npm run seed
-    npm run dev
+    cp .env.example .env    # then fill in your values
+    npm run seed            # creates the tables and loads the dataset
+    npm run dev             # http://localhost:3000
+
+| Variable | Purpose |
+|---|---|
+| `DATABASE_URL` | Postgres connection string |
+| `GEMINI_API_KEY` | Gemini API key |
+| `LLM_MODEL` | Optional model name (we use `gemini-3.5-flash-lite`) |
+| `LLM_BASE_URL` | Optional, for another OpenAI-compatible provider |
+
+To deploy, import the repo in Vercel and add the same variables.
 
 ## Tests and evals
 
@@ -69,6 +171,14 @@ How to read this: fixes were made using these sample intents, so unseen requests
 - Limits said in chat ("under ₹300", "30 min", allergies) are read with simple patterns. Over MCP only the profile rules apply.
 - No rate limiting. The model runs on a free tier with a daily cap, and a busy model can make a reply slow or time out.
 
-## AI assistance
+## AI usage log
 
-The code was written with help from an AI assistant (Claude). I set up, ran, tested and deployed it.
+I used an AI coding assistant on 26 and 27 December 2026.
+
+| Area | AI assistance | My part |
+|---|---|---|
+| Planning | Suggested the stack and design | Set the scope, including the bonus features |
+| Code | Generated code and tests | Integrated the updates, made small guided edits and tested |
+| Debugging | Diagnosed errors and wrote fixes | Ran the app, tests and evals and reported failures |
+| Deployment | Guided the steps | Set up the database, API key, GitHub and Vercel |
+| Documents | Drafted them | Reviewed and published them |

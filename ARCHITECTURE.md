@@ -1,7 +1,35 @@
 # Architecture
 
-    Web chat -> /api/chat -> agent -> MCP client (in memory) -+
-    Claude / Cursor / Inspector -> /mcp ----------------------+-> MCP tools -> lib/orders, lib/catalog -> lib/guard -> Postgres
+```mermaid
+flowchart TB
+  subgraph Clients
+    UI[Web chat]
+    Ext[Claude, Cursor, Inspector]
+  end
+  subgraph App["Next.js app on Vercel"]
+    Chat["/api/chat"] --> Agent[Genie agent]
+    Tools[MCP tools]
+    Logic[Orders and catalog]
+    Guard{{Guardrails}}
+  end
+  LLM[Gemini]
+  DB[(Neon Postgres)]
+  UI --> Chat
+  Ext -->|"/mcp + bearer token"| Tools
+  Agent <--> LLM
+  Agent -->|MCP in memory| Tools
+  Tools --> Logic
+  Logic --> Guard
+  Logic --> DB
+  classDef client fill:#e0f2fe,stroke:#0284c7,color:#082f49
+  classDef core fill:#eef2ff,stroke:#6366f1,color:#1e1b4b
+  classDef safe fill:#fef3c7,stroke:#d97706,color:#451a03
+  classDef ext fill:#dcfce7,stroke:#16a34a,color:#052e16
+  class UI,Ext client
+  class Chat,Agent,Tools,Logic core
+  class Guard safe
+  class LLM,DB ext
+```
 
 One Next.js app. The chat and outside assistants use the same MCP tools, so neither can skip a check.
 
@@ -16,6 +44,79 @@ One Next.js app. The chat and outside assistants use the same MCP tools, so neit
 | `lib/guard.ts` | Diet, allergen, opening hours and delivery time rules |
 | `lib/auth.ts` | Sign-up, login and tokens (passwords use scrypt, tokens are stored hashed) |
 | `lib/context.ts` | Time, weather and recent orders for suggestions |
+
+## Ordering sequence
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor U as User
+  participant G as Genie
+  participant M as MCP tools
+  participant D as Database
+  U->>G: something spicy under 300
+  G->>M: search, add_to_cart, preview_order
+  M->>D: check rules, save confirmation id
+  M-->>G: items, total, delivery time, id
+  G-->>U: preview
+  U->>G: yes
+  G->>M: place_order with the id
+  M->>D: recheck rules, use id once, save order
+  G-->>U: order placed
+```
+
+## Order status
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  [*] --> PLACED
+  PLACED --> ACCEPTED
+  ACCEPTED --> PREPARING
+  PREPARING --> OUT_FOR_DELIVERY
+  OUT_FOR_DELIVERY --> DELIVERED
+  PLACED --> CANCELLED
+  ACCEPTED --> CANCELLED
+  DELIVERED --> [*]
+  CANCELLED --> [*]
+```
+
+## Data model
+
+```mermaid
+erDiagram
+  users ||--o{ cart_items : has
+  users ||--o{ confirmations : gets
+  users ||--o{ orders : places
+  users ||--o{ group_links : shares
+  restaurants ||--o{ dishes : serves
+  restaurants ||--o{ orders : receives
+  dishes ||--o{ cart_items : "added as"
+```
+
+| Table | Key columns |
+|---|---|
+| `users` | email, password_hash, token_hash, diet, allergens, city, lat, lng, budget, address |
+| `restaurants` | id, name, city, cuisine, lat, lng, rating, open_hours, is_open |
+| `dishes` | id, restaurant_id, veg_type, jain_friendly, spice_level, allergens, price, prep_minutes |
+| `cart_items` | user_id, dish_id, qty (1 to 50) |
+| `confirmations` | id, user_id, cart_hash, total, expires_at, used |
+| `orders` | id, user_id, restaurant_id, items (JSON), total, eta_minutes, cancelled, placed_at |
+| `group_links` | code, user_id, expires_at (2 hours) |
+
+Order items are stored as JSON, so a past order keeps the names and prices it was placed with.
+
+## Trade-offs
+
+| Choice | Gain | Cost |
+|---|---|---|
+| One Next.js app | One repo and one deployment | UI, agent and MCP cannot scale separately |
+| Agent calls tools through MCP in memory | Chat and outside clients share the same checks | Some extra overhead |
+| Small agent loop of our own | Ordering stays under code control | We handle retries and limits ourselves |
+| Status computed from `placed_at` | No background worker | Status is simulated |
+| Straight-line delivery time from city centre | No maps service needed | Estimates are rough |
+| Free model tier | No cost | Daily cap and busy errors |
+| One token per user | Simple | A new login ends the old token |
 
 ## Decisions
 
