@@ -175,12 +175,14 @@ How to read this: fixes were made using these sample intents, so unseen requests
 
 ## AI usage log
 
-I used an AI coding assistant on 26 and 27 December 2026.
+I used an AI coding assistant for this project.I made the project decisions and ran, checked and deployed it.
 
-| Area | AI assistance | My part |
+| Stage | AI assistance | My decisions and work |
 |---|---|---|
-| Planning | Suggested the stack and design | Set the scope, including the bonus features |
-| Code | Generated code and tests | Integrated the updates, made small guided edits and tested |
-| Debugging | Diagnosed errors and wrote fixes | Ran the app, tests and evals and reported failures |
-| Deployment | Guided the steps | Set up the database, API key, GitHub and Vercel |
-| Documents | Drafted them | Reviewed and published them |
+| Scope | Proposed a plan and stack | Chose to attempt all the bonus features, not only the core |
+| Build | Generated code and tests | Integrated each update and made small guided edits |
+| Review | Found and fixed bugs, including allergen spelling | Asked for a code review before deploying, to improve quality |
+| Testing | Analysed failures and wrote fixes | Ran unit tests, database tests and evals, and tried the chat and MCP server |
+| Evaluation | Suggested fixes from failed intents | Decided when results were good enough and moved to deliverables |
+| Deployment | Guided the steps | Set up Neon, Gemini, GitHub and Vercel, and verified the live site |
+| Documents | Drafted the README and diagrams | Asked for more detail and clearer diagrams, then reviewed them |
