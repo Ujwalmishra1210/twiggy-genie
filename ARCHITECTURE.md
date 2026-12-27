@@ -4,7 +4,7 @@
 flowchart TB
   subgraph Clients
     UI[Web chat]
-    Ext[Claude, Cursor, Inspector]
+    Ext[External MCP assistants]
   end
   subgraph App["Next.js app on Vercel"]
     Chat["/api/chat"] --> Agent[Genie agent]
